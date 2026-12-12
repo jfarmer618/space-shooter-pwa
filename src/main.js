@@ -3,12 +3,24 @@ import "./style.css";
 import { held, consume, clearInput, syncControls, pollGamepad, getSpriteScale } from "./controls.js";
 const asset = (path) => import.meta.env.BASE_URL + path;
 
+// Choose a logical playfield from the actual available canvas area.
+// Keep it stable during a round so active attack curves remain valid.
+function playfieldSize() {
+  const area = document.getElementById("game");
+  const ratio = Math.max(0.3, Math.min(5, area.clientWidth / Math.max(1, area.clientHeight)));
+  const phone = Math.min(innerWidth, innerHeight) < 600;
+  const minWidth = phone ? 600 : 800;
+  const shortLandscape = matchMedia("(orientation: landscape) and (max-height: 599px)").matches;
+  const minHeight = shortLandscape ? 480 : 600;
+  return { width: Math.round(Math.max(minWidth, minHeight * ratio)), height: Math.round(Math.max(minHeight, minWidth / ratio)) };
+}
+const initialSize = playfieldSize();
 const config = {
   type: Phaser.AUTO,
   parent: "game",
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
-  width: 800,
-  height: 600,
+  width: initialSize.width,
+  height: initialSize.height,
   backgroundColor: "#101828",
   scene: {
     init,
@@ -40,6 +52,10 @@ function init(data) {
 
 // *** create is called once when the scene is created, after preload
 function create() {
+  const { width: W, height: H } = playfieldSize();
+  this.scale.setGameSize(W, H);
+  this.fieldWidth = W;
+  this.fieldHeight = H;
   clearInput();
   // Generate a texture for particle effects
   if (!this.textures.exists("engineParticle")) {
@@ -75,8 +91,8 @@ function create() {
 
   starLayers.forEach((layer) => {
     for (let i = 0; i < layer.count; i++) {
-      const x = Phaser.Math.Between(0, 800);
-      const y = Phaser.Math.Between(0, 600);
+      const x = Phaser.Math.Between(0, W);
+      const y = Phaser.Math.Between(0, H);
 
       const star = this.add.circle(x, y, layer.radius, 0xffffff);
 
@@ -89,7 +105,7 @@ function create() {
     }
   });
 
-  this.player = this.add.image(400, 300, "player");
+  this.player = this.add.image(W / 2, H - 90, "player");
 
   this.shipScale = getSpriteScale();
   this.player.setDisplaySize(50 * this.shipScale, 50 * this.shipScale);
@@ -191,7 +207,7 @@ function create() {
   // Emit engine particles only when gameplay starts
   this.engineEmitter.emitting = this.gameStarted;
 
-  this.pauseText = this.add.text(400, 300, "PAUSED\n\nTap screen or press P", {
+  this.pauseText = this.add.text(W / 2, H / 2, "PAUSED\n\nTap screen or press P", {
     fontSize: "32px",
     color: "#ffff00",
     align: "center",
@@ -202,8 +218,8 @@ function create() {
   this.pauseText.setVisible(false);
 
   this.startText = this.add.text(
-    400,
-    300,
+    W / 2,
+    H / 2,
     [
       "SPACE SHOOTER",
       "",
@@ -233,31 +249,31 @@ function create() {
     color: "#ffffff",
   });
 
-  this.livesText = this.add.text(650, 20, `Lives: ${this.lives}`, {
+  this.livesText = this.add.text(W - 150, 20, `Lives: ${this.lives}`, {
     fontSize: "24px",
     color: "#ffffff",
   });
 
-  this.waveText = this.add.text(400, 20, "Wave: 1", {
+  this.waveText = this.add.text(W / 2, 20, "Wave: 1", {
     fontSize: "20px",
     color: "#00ffff",
   });
 
   this.waveText.setOrigin(0.5, 0);
-  this.highScoreText = this.add.text(400, 50, `HIGH SCORE: ${this.highScore}`, {
+  this.highScoreText = this.add.text(W / 2, 50, `HIGH SCORE: ${this.highScore}`, {
     fontSize: "18px",
     color: "#ffff00",
   });
 
   this.highScoreText.setOrigin(0.5, 0);
 
-  this.soundText = this.add.text(780, 55, "Sound: ON", {
+  this.soundText = this.add.text(W - 20, 55, "Sound: ON", {
     fontSize: "18px",
     color: "#00ff00",
   });
   this.soundText.setOrigin(1, 0);
 
-  this.gameOverText = this.add.text(400, 300, "GAME OVER", {
+  this.gameOverText = this.add.text(W / 2, H / 2, "GAME OVER", {
     fontSize: "48px",
     color: "#ff0000",
   });
@@ -266,7 +282,7 @@ function create() {
   this.gameOverText.setDepth(30);
   this.gameOverText.setVisible(false);
 
-  this.restartText = this.add.text(400, 360, "Tap screen or press R", {
+  this.restartText = this.add.text(W / 2, H / 2 + 60, "Tap screen or press R", {
     fontSize: "24px",
     color: "#ffffff",
   });
@@ -410,7 +426,7 @@ function create() {
     if (this.playerCaptured) {
       this.tweens.killTweensOf(this.player);
       this.playerCaptured = false;
-      this.player.setPosition(400, 540);
+      this.player.setPosition(W / 2, H - 60);
       if (!this.gameOver) this.protectPlayer();
     }
     this.captureOwner = null;
@@ -420,9 +436,9 @@ function create() {
     const config = formationConfigs.findLast(
       (formation) => this.wave >= formation.minWave,
     );
-    const spacingX = 100;
+    const spacingX = Math.min(100, W / 6);
     const formationWidth = (config.cols - 1) * spacingX;
-    const startX = (800 - formationWidth) / 2;
+    const startX = (W - formationWidth) / 2;
     this.maxFormationOffset = startX - 20 * this.shipScale;
     this.formationOffsetX = 0;
     this.formationDirection = 1;
@@ -432,7 +448,7 @@ function create() {
       const row = Math.floor(i / config.cols);
       const col = i % config.cols;
       const x = startX + col * spacingX;
-      const y = 100 + row * 70;
+      const y = H < 600 ? 85 + row * 55 : 100 + row * 70;
 
       // Reuse existing enemies and create additional ones when needed.
       let enemy = this.enemies[i];
@@ -484,11 +500,11 @@ function create() {
     this.formationEntering = true;
     this.enemies.forEach((enemy, i) => {
       const left = i % 2 === 0;
-      const start = new Phaser.Math.Vector2(left ? 70 : 730, -30);
+      const start = new Phaser.Math.Vector2(left ? 70 : W - 70, -30);
       const curve = new Phaser.Curves.CubicBezier(
         start,
-        new Phaser.Math.Vector2(left ? 40 : 760, 350),
-        new Phaser.Math.Vector2(left ? 550 : 250, 350),
+        new Phaser.Math.Vector2(left ? 40 : W - 40, H * 0.58),
+        new Phaser.Math.Vector2(left ? W * 0.6875 : W * 0.3125, H * 0.58),
         new Phaser.Math.Vector2(enemy.formationX, enemy.formationY),
       );
       enemy.state = "ENTERING";
@@ -530,7 +546,7 @@ function create() {
 
   this.createAttackCurve = (enemy, pattern) => {
     const start = new Phaser.Math.Vector2(enemy.x, enemy.y);
-    const end = new Phaser.Math.Vector2(this.player.x, 640);
+    const end = new Phaser.Math.Vector2(this.player.x, H + 40);
 
     const direction = Phaser.Utils.Array.GetRandom([-1, 1]);
 
@@ -542,12 +558,12 @@ function create() {
         return new Phaser.Curves.CubicBezier(
           start,
           new Phaser.Math.Vector2(
-            Phaser.Math.Clamp(start.x + 300 * direction, 40, 760),
+            Phaser.Math.Clamp(start.x + 300 * direction, 40, W - 40),
             start.y + 100,
           ),
           new Phaser.Math.Vector2(
-            Phaser.Math.Clamp(end.x + 300 * direction, 40, 760),
-            400,
+            Phaser.Math.Clamp(end.x + 300 * direction, 40, W - 40),
+            H * 2 / 3,
           ),
           end,
         );
@@ -557,7 +573,7 @@ function create() {
         return new Phaser.Curves.CubicBezier(
           start,
           new Phaser.Math.Vector2(start.x + 200 * direction, start.y + 100),
-          new Phaser.Math.Vector2(end.x - 150 * direction, 400),
+          new Phaser.Math.Vector2(end.x - 150 * direction, H * 2 / 3),
           end,
         );
     }
@@ -740,7 +756,7 @@ function create() {
 
   this.startCaptureApproach = (enemy) => {
     enemy.state = "CAPTURE_APPROACH";
-    const targetX = Phaser.Math.Clamp(this.player.x, 100, 700);
+    const targetX = Phaser.Math.Clamp(this.player.x, 100, W - 100);
     const startX = enemy.x;
     const startY = enemy.y;
     const progress = { t: 0 };
@@ -754,7 +770,7 @@ function create() {
         if (enemy.visible && enemy.state === "CAPTURE_APPROACH") {
           enemy.setPosition(
             Phaser.Math.Linear(startX, targetX, progress.t),
-            Phaser.Math.Linear(startY, 250, progress.t),
+            Phaser.Math.Linear(startY, H * 5 / 12, progress.t),
           );
         }
       },
@@ -777,9 +793,9 @@ function create() {
       enemy.x,
       enemy.y + 20 * this.shipScale,
       enemy.x - 100,
-      600,
+      H,
       enemy.x + 100,
-      600,
+      H,
     ];
     enemy.beamTriangle = new Phaser.Geom.Triangle(...coords);
     const graphics = this.add.graphics();
@@ -841,7 +857,7 @@ function create() {
         enemy.capturedShip = this.add.image(enemy.x, enemy.y + 40 * this.shipScale, "player");
         enemy.capturedShip.setDisplaySize(50 * this.shipScale, 50 * this.shipScale).setTint(0x94a3b8);
         this.returnEnemyToFormation(enemy, true);
-        this.player.setPosition(400, 540);
+        this.player.setPosition(W / 2, H - 60);
         this.protectPlayer();
       },
     });
@@ -1147,7 +1163,7 @@ function create() {
       if (!this.highScoreAnnounced) {
         this.highScoreAnnounced = true;
 
-        const announcement = this.add.text(400, 370, "NEW HIGH SCORE!", {
+        const announcement = this.add.text(W / 2, H / 2 + 70, "NEW HIGH SCORE!", {
           fontSize: "32px",
           color: "#ffff00",
           fontStyle: "bold",
@@ -1185,8 +1201,8 @@ function create() {
     if (extraLives > 0) {
       this.sound.play("extraLife", { volume: 0.5 });
       const announcement = this.add.text(
-        400,
-        230,
+        W / 2,
+        H / 2 - 70,
         extraLives === 1 ? "EXTRA LIFE!" : `EXTRA LIVES! +${extraLives}`,
         {
           fontSize: "36px",
@@ -1374,6 +1390,7 @@ function create() {
 
 // *** update is called every frame, with the time and delta since the last frame
 function update(time, delta) {
+  const W = this.fieldWidth, H = this.fieldHeight;
   const scale = getSpriteScale();
   if (scale !== this.shipScale) {
     this.shipScale = scale;
@@ -1390,8 +1407,8 @@ function update(time, delta) {
     }
     if (this.enemies.length) this.maxFormationOffset = Math.min(...this.enemies.map(e => e.formationX)) - 20 * scale;
     if (!this.playerCaptured) {
-      this.player.x = Phaser.Math.Clamp(this.player.x, 25 * scale, 800 - (this.dualShipMode ? 65 : 25) * scale);
-      this.player.y = Phaser.Math.Clamp(this.player.y, 20 * scale, 600 - 20 * scale);
+      this.player.x = Phaser.Math.Clamp(this.player.x, 25 * scale, W - (this.dualShipMode ? 65 : 25) * scale);
+      this.player.y = Phaser.Math.Clamp(this.player.y, 20 * scale, H - 20 * scale);
     }
     if (this.secondShip) this.secondShip.setDisplaySize(50 * scale, 50 * scale).setPosition(this.player.x + 40 * scale, this.player.y);
   }
@@ -1448,9 +1465,9 @@ function update(time, delta) {
   this.stars.forEach((star) => {
     star.y += star.speed * (delta / 1000);
 
-    if (star.y > 602) {
+    if (star.y > H + 2) {
       star.y = -2;
-      star.x = Phaser.Math.Between(0, 800);
+      star.x = Phaser.Math.Between(0, W);
     }
   });
 
@@ -1482,9 +1499,9 @@ function update(time, delta) {
     this.player.x = Phaser.Math.Clamp(
       this.player.x,
       25 * this.shipScale,
-      800 - (this.dualShipMode ? 65 : 25) * this.shipScale,
+      W - (this.dualShipMode ? 65 : 25) * this.shipScale,
     );
-    this.player.y = Phaser.Math.Clamp(this.player.y, 20 * this.shipScale, 600 - 20 * this.shipScale);
+    this.player.y = Phaser.Math.Clamp(this.player.y, 20 * this.shipScale, H - 20 * this.shipScale);
 
     if (this.secondShip)
       this.secondShip.setPosition(this.player.x + 40 * this.shipScale, this.player.y);
@@ -1524,7 +1541,7 @@ function update(time, delta) {
     bullet.y += bullet.velocityY * (delta / 1000);
 
     // Recycle projectiles outside the game screen
-    if (bullet.x < -20 || bullet.x > 820 || bullet.y < -20 || bullet.y > 620) {
+    if (bullet.x < -20 || bullet.x > W + 20 || bullet.y < -20 || bullet.y > H + 20) {
       bullet.setActive(false);
       bullet.setVisible(false);
     }
@@ -1624,7 +1641,7 @@ function update(time, delta) {
             this.secondShip = enemy.capturedShip;
             this.secondShip.clearTint();
             this.dualShipMode = true;
-            this.player.x = Math.min(this.player.x, 800 - 65 * this.shipScale);
+            this.player.x = Math.min(this.player.x, W - 65 * this.shipScale);
             this.secondShip.setPosition(this.player.x + 40 * this.shipScale, this.player.y);
           } else enemy.capturedShip.destroy();
           enemy.capturedShip = null;
@@ -1664,8 +1681,8 @@ function update(time, delta) {
           });
 
           const announcement = this.add.text(
-            400,
-            300,
+            W / 2,
+            H / 2,
             `WAVE ${this.wave + 1}`,
             {
               fontSize: "48px",

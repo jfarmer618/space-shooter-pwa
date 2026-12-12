@@ -144,7 +144,7 @@ spriteSize.onchange = () => { try { localStorage.setItem('shooter-sprite-size', 
 export function getSpriteScale() {
   if (spriteSize.value !== 'auto') return Number(spriteSize.value) / 100;
   // Screen dimensions in CSS pixels, independent of the settings panel height.
-  if (Math.min(window.innerWidth, window.innerHeight) < 600) return 1;
+  if (Math.min(window.innerWidth, window.innerHeight) < 600) return 1.3;
   const touch = navigator.maxTouchPoints > 0;
   return touch && window.innerHeight > window.innerWidth ? 1.15 : 1.3;
 }

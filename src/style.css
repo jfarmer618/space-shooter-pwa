@@ -1,186 +1,73 @@
-* {
-  box-sizing: border-box;
-}
-[hidden] {
-  display: none !important;
-}
-html,
-body {
-  margin: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  background: #101828;
-  color: #fff;
-  font:
-    14px system-ui,
-    sans-serif;
-  overscroll-behavior: none;
-}
-#app {
-  height: 100vh;
-  height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right)
-    env(safe-area-inset-bottom) env(safe-area-inset-left);
-}
-header,
-#settings {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 5px;
-}
-button,
-select {
-  color: white;
-  background: #334155;
-  border: 1px solid #64748b;
-  border-radius: 8px;
-  padding: 8px 12px;
-  font: inherit;
-  touch-action: manipulation;
-}
-#game {
-  flex: 1;
-  min-height: 0;
-  min-width: 0;
-  position: relative;
-  overflow: hidden;
-}
-canvas {
-  display: block;
-}
-#controls {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 6px 16px;
-  gap: 12px;
-  user-select: none;
-  -webkit-user-select: none;
-  -webkit-touch-callout: none;
-}
-#pad {
-  width: clamp(96px, 25vw, 150px);
-  aspect-ratio: 1;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(3, 1fr);
-  gap: 3px;
-  touch-action: none;
-}
-#pad span {
-  display: grid;
-  place-items: center;
-  background: #334155;
-  border: 1px solid #64748b;
-  border-radius: 6px;
-  font-size: 22px;
-  pointer-events: none;
-}
-#fire {
-  width: clamp(78px, 20vw, 120px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #991b1b;
-  border: 2px solid #f87171;
-  font-weight: bold;
-  touch-action: none;
-}
-#fire:active {
-  background: #dc2626;
-}
-@media (orientation: landscape) {
-  #app {
-    display: grid;
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto minmax(0, 1fr);
-  }
-  #game {
-    grid-row: 3;
-    grid-column: 1;
-  }
-  #controls {
-    grid-row: 3;
-    grid-column: 1;
-    align-self: end;
-    z-index: 2;
-    pointer-events: none;
-  }
-  #pad,
-  #fire {
-    pointer-events: auto;
-  }
-  #app:has(#controls:not([hidden])) #game {
-    margin-inline: clamp(100px, 19vw, 170px);
-  }
-  #pad {
-    width: clamp(90px, 19vw, 150px);
-    max-width: 24vh;
-  }
-  #fire {
-    max-width: 22vh;
-  }
-}
+* { box-sizing: border-box; } [hidden] { display:none !important; }
+html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#101828; color:#fff; font: 14px system-ui,sans-serif; overscroll-behavior:none; }
+#app { height:100vh; height:100dvh; display:flex; flex-direction:column; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+header,#settings { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; padding:5px; }
+button,select { color:white; background:#334155; border:1px solid #64748b; border-radius:8px; padding:8px 12px; font:inherit; touch-action:manipulation; }
+#game { flex:1; min-height:0; min-width:0; position:relative; overflow:hidden; } canvas { display:block; }
+#controls { display:flex; justify-content:space-between; align-items:center; padding:6px 16px; gap:12px; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+#pad { width:clamp(96px,25vw,150px); aspect-ratio:1; display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); gap:3px; touch-action:none; }
+#pad span { display:grid; place-items:center; background:#334155; border:1px solid #64748b; border-radius:6px; font-size:22px; pointer-events:none; }
+#fire { width:clamp(78px,20vw,120px); aspect-ratio:1; border-radius:50%; background:#991b1b; border:2px solid #f87171; font-weight:bold; touch-action:none; }
+#fire:active { background:#dc2626; }
+@media (orientation:landscape) { #app { display:grid; grid-template-columns:1fr; grid-template-rows:auto auto minmax(0,1fr); } #game { grid-row:3; grid-column:1; } #controls { grid-row:3; grid-column:1; align-self:end; z-index:2; pointer-events:none; } #pad,#fire { pointer-events:auto; } #app:has(#controls:not([hidden])) #game { margin-inline:clamp(100px,19vw,170px); } #pad { width:clamp(90px,19vw,150px); max-width:24vh; } #fire { max-width:22vh; } }
 /* Prevent browser gestures on gameplay surfaces. */
-#game,
-#game canvas,
-#controls,
-#pad,
-#fire {
+#game, #game canvas, #controls, #pad, #fire {
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
 /* Avoid Safari auto-zoom when opening the touch-mode selector. */
-button,
-select {
-  font-size: 16px;
-}
+button, select { font-size: 16px; }
 
 /* Extra clearance from bottom-edge system gestures. */
-#controls {
-  padding-bottom: 31px;
+#controls { padding-bottom: 31px; }
+
+#controller-info { flex-basis: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; font-size: 12px; text-align: center; overflow-wrap: anywhere; }
+
+#settings { max-height: 45dvh; overflow-y: auto; flex-shrink: 0; }
+#mapping-panel { flex-basis: 100%; }
+#mapping-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; padding: 5px; }
+#mapping-buttons button { font-size: 16px; }
+
+/* Responsive playfield: toolbar and controls share the game background. */
+#app {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  background-color: #101828;
+  background-image: radial-gradient(circle, #64748b 0.6px, transparent 0.9px);
+  background-size: 53px 47px;
+}
+header { grid-area: 1 / 1; z-index: 4; gap: 5px; padding: 5px; }
+header button { padding: 6px 10px; }
+#offline { font-size: 12px; }
+#game { grid-area: 2 / 1; margin: 0 !important; min-height: 0; min-width: 0; }
+#controls { grid-area: 2 / 1; align-self: end; z-index: 3; pointer-events: none; padding: 6px 12px 31px; }
+#pad, #fire { pointer-events: auto; }
+#pad span { background: rgba(51,65,85,.68); }
+#fire { background: rgba(153,27,27,.78); }
+#settings { position: absolute; z-index: 5; top: max(48px, calc(env(safe-area-inset-top) + 48px)); left: 50%; transform: translateX(-50%); width: min(95%, 680px); background: #101828f5; border: 1px solid #64748b; border-radius: 10px; max-height: 65dvh; overflow: auto; }
+@media (display-mode: standalone) { #app { padding-top: max(30px, env(safe-area-inset-top)); } #settings { top: calc(max(30px, env(safe-area-inset-top)) + 48px); } }
+@media (max-width: 599px) and (orientation: portrait) {
+  #pad { width: clamp(100px, 32vw, 150px); }
+  #fire { width: clamp(78px, 23vw, 110px); }
+}
+@media (max-height: 599px) and (orientation: landscape) {
+  #pad { width: min(24vw, 34dvh, 150px); max-width: none; }
+  #fire { width: min(20vw, 28dvh, 120px); max-width: none; }
+  #controls { padding-bottom: 16px; }
+  header { padding: 3px; }
 }
 
-#controller-info {
-  flex-basis: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 4px 12px;
-  font-size: 12px;
-  text-align: center;
-  overflow-wrap: anywhere;
+/* Compact toolbar on phone-sized viewports; keep settings selectors at 16px. */
+@media (max-width: 599px), (max-height: 599px) and (orientation: landscape) {
+  header { gap: 4px; padding: 2px 4px; }
+  header button { font-size: 12px; line-height: 1.2; padding: 4px 8px; min-height: 30px; }
+  #offline { font-size: 10px; }
 }
-
-#settings {
-  max-height: 45dvh;
-  overflow-y: auto;
-  flex-shrink: 0;
-}
-#mapping-panel {
-  flex-basis: 100%;
-}
-#mapping-buttons {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 5px;
-  padding: 5px;
-}
-#mapping-buttons button {
-  font-size: 16px;
-}
-
-/* Prevent top toolbar clipping in standalone PWA mode. */
-@media (display-mode: standalone) {
-  #app {
-    padding-top: max(30px, env(safe-area-inset-top));
-  }
+@media (max-height: 599px) and (orientation: landscape) {
+  #pad { width: clamp(72px, 30dvh, 120px); gap: 4px; }
+  #pad span { font-size: clamp(15px, 5dvh, 24px); }
+  #fire { width: clamp(60px, 25dvh, 100px); font-size: 12px; }
+  #controls { padding: 4px 10px 12px; }
 }
