@@ -148,3 +148,9 @@ export function getSpriteScale() {
   const touch = navigator.maxTouchPoints > 0;
   return touch && window.innerHeight > window.innerWidth ? 1.15 : 1.3;
 }
+
+// Prefer a connected controller, then touch-capable devices, then keyboard.
+export function getInstructionMode() {
+  if (activePad) return 'controller';
+  return media.matches || navigator.maxTouchPoints > 0 ? 'touch' : 'keyboard';
+}

@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import "./style.css";
-import { held, consume, clearInput, syncControls, pollGamepad, getSpriteScale } from "./controls.js";
+import { held, consume, clearInput, syncControls, pollGamepad, getSpriteScale, getInstructionMode } from "./controls.js";
 const asset = (path) => import.meta.env.BASE_URL + path;
 
 // Choose a logical playfield from the actual available canvas area.
@@ -197,6 +197,7 @@ function create() {
   this.waveTransition = false;
   this.lives = 3;
 
+  this.instructionMode = null;
   this.gameOver = false;
   this.gameStarted = this.skipTitle;
   this.gamePaused = false;
@@ -1414,6 +1415,18 @@ function update(time, delta) {
   }
   syncControls(this);
   pollGamepad();
+  const instructionMode = getInstructionMode();
+  if (this.instructionMode !== instructionMode) {
+    this.instructionMode = instructionMode;
+    const instructions = {
+      touch: ["D-pad - Move", "FIRE - Shoot", "Sound button - Toggle Sound", "Tap screen to start", "Tap screen to resume", "Tap screen to play again"],
+      controller: ["Left stick / D-pad - Move", "Fire button - Shoot", "Sound button - Toggle Sound", "Press Start/Restart button", "Press Pause/Resume button", "Press Start/Restart button"],
+      keyboard: ["Arrow Keys - Move", "SPACE - Fire", "M - Toggle Sound", "Press ENTER to start", "Press P to resume", "Press R to play again"],
+    }[instructionMode];
+    this.startText.setText(["SPACE SHOOTER", "", "CONTROLS", ...instructions.slice(0, 3), "", instructions[3]]);
+    this.pauseText.setText("PAUSED\n\n" + instructions[4]);
+    this.restartText.setText(instructions[5]);
+  }
   if ((consume("mute") || Phaser.Input.Keyboard.JustDown(this.muteKey))) {
     this.soundEnabled = !this.soundEnabled;
     this.sound.setMute(!this.soundEnabled);
