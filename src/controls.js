@@ -1,9 +1,40 @@
 const $ = id => document.getElementById(id);
 const pointers = new Map();
 const commands = new Set();
-export const held = key => [...pointers.values()].some(keys => keys.includes(key));
+const padKeys = new Set();
+let activePad = null;
+let previousButtons = [];
+const defaults = { fire: 0, start: 3, pause: 9, mute: 2 };
+let mapping = { ...defaults };
+let learning = null;
+const labels = { fire: 'Fire', start: 'Start / Restart', pause: 'Pause / Resume', mute: 'Sound' };
+function renderMapping() {
+  for (const key of Object.keys(defaults)) {
+    $('map-' + key).textContent = learning === key ? 'Press a button…' : `${labels[key]}: B${mapping[key]}`;
+  }
+}
+function saveMapping() {
+  try { localStorage.setItem('shooter-pad:' + activePad, JSON.stringify(mapping)); } catch {}
+}
+function loadMapping() {
+  mapping = { ...defaults };
+  try {
+    const saved = JSON.parse(localStorage.getItem('shooter-pad:' + activePad));
+    for (const key of Object.keys(defaults)) if (Number.isInteger(saved?.[key]) && saved[key] >= 0) mapping[key] = saved[key];
+  } catch {}
+  learning = null;
+  renderMapping();
+}
+for (const key of Object.keys(defaults)) $('map-' + key).onclick = () => {
+  if (!activePad) return;
+  learning = learning === key ? null : key;
+  clearInput(); renderMapping();
+};
+$('map-reset').onclick = () => { if (!activePad) return; learning = null; mapping = { ...defaults }; saveMapping(); renderMapping(); };
+renderMapping();
+export const held = key => padKeys.has(key) || [...pointers.values()].some(keys => keys.includes(key));
 export const consume = key => commands.delete(key);
-export function clearInput() { pointers.clear(); commands.clear(); }
+export function clearInput() { pointers.clear(); commands.clear(); padKeys.clear(); }
 
 // Block native Safari gestures on the play surface, not settings controls.
 const isPlaySurface = e => e.target instanceof Element &&
@@ -32,6 +63,48 @@ export function syncControls(scene) {
   const sound = `Sound: ${scene.soundEnabled ? 'ON' : 'OFF'}`;
   if ($('mute').textContent !== sound) $('mute').textContent = sound;
 }
+// Poll once per game frame; commands use rising edges, movement uses held state.
+export function pollGamepad() {
+  padKeys.clear();
+  let pad;
+  try { pad = Array.from(navigator.getGamepads?.() || []).find(p => p && p.connected); } catch {}
+  const identity = pad ? `${pad.id}:${pad.mapping}:${pad.buttons.length}:${pad.axes.length}` : null;
+  const changed = identity !== activePad;
+  if (changed) {
+    activePad = identity;
+    previousButtons = [];
+    loadMapping();
+    $('controller-status').textContent = pad ? `Controller: ${pad.id || 'Connected'} (${pad.mapping === 'standard' ? 'standard' : 'unverified mapping'})` : 'Controller: not detected — press a controller button';
+    showControls();
+  }
+  if (!pad) return;
+  const buttons = Array.from(pad.buttons, b => b.pressed || b.value > 0.5);
+  const pressed = i => !!buttons[i];
+  const justPressed = i => !changed && pressed(i) && !previousButtons[i];
+  if (learning) {
+    const index = buttons.findIndex((b, i) => b && !previousButtons[i]);
+    if (!changed && index >= 0 && !document.hidden && document.hasFocus()) {
+      const other = Object.keys(mapping).find(k => k !== learning && mapping[k] === index);
+      if (other) mapping[other] = mapping[learning];
+      mapping[learning] = index;
+      learning = null; saveMapping(); renderMapping();
+    }
+    previousButtons = buttons;
+    return;
+  }
+  if (!document.hidden && document.hasFocus()) {
+    const x = pad.axes[0] || 0, y = pad.axes[1] || 0;
+    if (x < -0.25 || pressed(14)) padKeys.add('left');
+    if (x > 0.25 || pressed(15)) padKeys.add('right');
+    if (y < -0.25 || pressed(12)) padKeys.add('up');
+    if (y > 0.25 || pressed(13)) padKeys.add('down');
+    if (pressed(mapping.fire)) padKeys.add('space');
+    if (justPressed(mapping.start) && (action === 'start' || action === 'restart')) commands.add(action);
+    if (justPressed(mapping.pause) && action === 'pause') commands.add('pause');
+    if (justPressed(mapping.mute)) commands.add('mute');
+  }
+  previousButtons = buttons;
+}
 function bindPointer(element, keys) {
   const update = e => { pointers.set(e.pointerId, keys(e)); };
   element.addEventListener('pointerdown', e => { e.preventDefault(); element.setPointerCapture(e.pointerId); update(e); });
@@ -50,10 +123,10 @@ document.addEventListener('visibilitychange', clearInput);
 const media = matchMedia('(any-pointer: coarse)');
 const mode = $('touch-mode');
 try { mode.value = localStorage.getItem('shooter-touch') || 'auto'; } catch {}
-function showControls() { clearInput(); $('controls').hidden = !(mode.value === 'on' || (mode.value === 'auto' && (media.matches || navigator.maxTouchPoints > 0))); }
+function showControls() { clearInput(); $('controls').hidden = !(mode.value === 'on' || (mode.value === 'auto' && !activePad && (media.matches || navigator.maxTouchPoints > 0))); }
 mode.onchange = () => { try { localStorage.setItem('shooter-touch', mode.value); } catch {} showControls(); };
 media.addEventListener('change', showControls); showControls();
-$('settings-toggle').onclick = () => { $('settings').hidden = !$('settings').hidden; $('settings-toggle').setAttribute('aria-expanded', String(!$('settings').hidden)); clearInput(); };
+$('settings-toggle').onclick = () => { learning = null; renderMapping(); $('settings').hidden = !$('settings').hidden; $('settings-toggle').setAttribute('aria-expanded', String(!$('settings').hidden)); clearInput(); };
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   let refreshing = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (refreshing) location.reload(); });

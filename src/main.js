@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import "./style.css";
-import { held, consume, clearInput, syncControls } from "./controls.js";
+import { held, consume, clearInput, syncControls, pollGamepad } from "./controls.js";
 const asset = (path) => import.meta.env.BASE_URL + path;
 
 const config = {
@@ -1373,6 +1373,7 @@ function create() {
 // *** update is called every frame, with the time and delta since the last frame
 function update(time, delta) {
   syncControls(this);
+  pollGamepad();
   if ((consume("mute") || Phaser.Input.Keyboard.JustDown(this.muteKey))) {
     this.soundEnabled = !this.soundEnabled;
     this.sound.setMute(!this.soundEnabled);
