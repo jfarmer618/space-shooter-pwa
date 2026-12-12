@@ -1,6 +1,6 @@
 import Phaser from "phaser";
 import "./style.css";
-import { held, consume, clearInput, syncControls, pollGamepad } from "./controls.js";
+import { held, consume, clearInput, syncControls, pollGamepad, getSpriteScale } from "./controls.js";
 const asset = (path) => import.meta.env.BASE_URL + path;
 
 const config = {
@@ -91,7 +91,8 @@ function create() {
 
   this.player = this.add.image(400, 300, "player");
 
-  this.player.setDisplaySize(50, 50);
+  this.shipScale = getSpriteScale();
+  this.player.setDisplaySize(50 * this.shipScale, 50 * this.shipScale);
 
   // Track the player's downward movement speed
   this.playerDownwardSpeed = 0;
@@ -113,10 +114,10 @@ function create() {
   this.engineEmitter.setDepth(-1);
 
   // Make the engine emitter follow the player
-  this.engineEmitter.startFollow(this.player, 0, 25);
+  this.engineEmitter.startFollow(this.player, 0, 25 * this.shipScale);
 
-  this.playerHitbox = new Phaser.Geom.Circle(0, 0, 10);
-  this.secondShipHitbox = new Phaser.Geom.Circle(0, 0, 10);
+  this.playerHitbox = new Phaser.Geom.Circle(0, 0, 10 * this.shipScale);
+  this.secondShipHitbox = new Phaser.Geom.Circle(0, 0, 10 * this.shipScale);
   this.playerCaptured = false;
   this.captureOwner = null;
   this.dualShipMode = false;
@@ -387,7 +388,8 @@ function create() {
   this.showAttackWarning = (enemy) => {
     this.cancelEnemyBurst(enemy);
     enemy.state = "PREPARING";
-    enemy.warningRing = this.add.circle(enemy.x, enemy.y, 28);
+    enemy.warningRing = this.add.circle(enemy.x, enemy.y, 28 * this.shipScale);
+    enemy.warningRing.baseShipScale = this.shipScale;
     enemy.warningRing.setStrokeStyle(2, 0xffff00);
   };
 
@@ -421,7 +423,7 @@ function create() {
     const spacingX = 100;
     const formationWidth = (config.cols - 1) * spacingX;
     const startX = (800 - formationWidth) / 2;
-    this.maxFormationOffset = startX - 20;
+    this.maxFormationOffset = startX - 20 * this.shipScale;
     this.formationOffsetX = 0;
     this.formationDirection = 1;
 
@@ -436,7 +438,7 @@ function create() {
       let enemy = this.enemies[i];
       if (!enemy) {
         enemy = this.add.image(x, y, "enemy");
-        enemy.setDisplaySize(40, 30);
+        enemy.setDisplaySize(40 * this.shipScale, 30 * this.shipScale);
         this.enemies.push(enemy);
       }
       this.cancelEnemyBurst(enemy);
@@ -773,7 +775,7 @@ function create() {
     enemy.state = "CAPTURE_BEAM";
     const coords = [
       enemy.x,
-      enemy.y + 20,
+      enemy.y + 20 * this.shipScale,
       enemy.x - 100,
       600,
       enemy.x + 100,
@@ -816,7 +818,7 @@ function create() {
     this.tweens.add({
       targets: this.player,
       x: enemy.x,
-      y: enemy.y + 40,
+      y: enemy.y + 40 * this.shipScale,
       duration: 1200,
       ease: "Sine.easeInOut",
       onComplete: () => {
@@ -836,8 +838,8 @@ function create() {
           this.finishGame(true);
           return;
         }
-        enemy.capturedShip = this.add.image(enemy.x, enemy.y + 40, "player");
-        enemy.capturedShip.setDisplaySize(50, 50).setTint(0x94a3b8);
+        enemy.capturedShip = this.add.image(enemy.x, enemy.y + 40 * this.shipScale, "player");
+        enemy.capturedShip.setDisplaySize(50 * this.shipScale, 50 * this.shipScale).setTint(0x94a3b8);
         this.returnEnemyToFormation(enemy, true);
         this.player.setPosition(400, 540);
         this.protectPlayer();
@@ -981,7 +983,7 @@ function create() {
     ships.forEach((ship, i) => {
       const bullet = free[i];
 
-      bullet.setPosition(ship.x, ship.y - 30);
+      bullet.setPosition(ship.x, ship.y - 30 * this.shipScale);
       bullet.setActive(true);
       bullet.setVisible(true);
     });
@@ -996,7 +998,7 @@ function create() {
       return;
     }
 
-    bullet.setPosition(enemy.x, enemy.y + 20);
+    bullet.setPosition(enemy.x, enemy.y + 20 * this.shipScale);
 
     // Calculate direction toward the player
     const dx = this.player.x - bullet.x;
@@ -1372,6 +1374,27 @@ function create() {
 
 // *** update is called every frame, with the time and delta since the last frame
 function update(time, delta) {
+  const scale = getSpriteScale();
+  if (scale !== this.shipScale) {
+    this.shipScale = scale;
+    this.player.setDisplaySize(50 * scale, 50 * scale);
+    this.playerHitbox.radius = this.secondShipHitbox.radius = 10 * scale;
+    this.engineEmitter.startFollow(this.player, 0, 25 * scale);
+    for (const enemy of this.enemies) {
+      enemy.setDisplaySize(40 * scale, 30 * scale);
+      enemy.warningRing?.setScale(scale / (enemy.warningRing.baseShipScale || 1));
+      if (enemy.capturedShip) {
+        enemy.capturedShip.setDisplaySize(50 * scale, 50 * scale);
+        enemy.capturedShip.setPosition(enemy.x, enemy.y + 40 * scale);
+      }
+    }
+    if (this.enemies.length) this.maxFormationOffset = Math.min(...this.enemies.map(e => e.formationX)) - 20 * scale;
+    if (!this.playerCaptured) {
+      this.player.x = Phaser.Math.Clamp(this.player.x, 25 * scale, 800 - (this.dualShipMode ? 65 : 25) * scale);
+      this.player.y = Phaser.Math.Clamp(this.player.y, 20 * scale, 600 - 20 * scale);
+    }
+    if (this.secondShip) this.secondShip.setDisplaySize(50 * scale, 50 * scale).setPosition(this.player.x + 40 * scale, this.player.y);
+  }
   syncControls(this);
   pollGamepad();
   if ((consume("mute") || Phaser.Input.Keyboard.JustDown(this.muteKey))) {
@@ -1458,13 +1481,13 @@ function update(time, delta) {
 
     this.player.x = Phaser.Math.Clamp(
       this.player.x,
-      25,
-      this.dualShipMode ? 735 : 775,
+      25 * this.shipScale,
+      800 - (this.dualShipMode ? 65 : 25) * this.shipScale,
     );
-    this.player.y = Phaser.Math.Clamp(this.player.y, 20, 580);
+    this.player.y = Phaser.Math.Clamp(this.player.y, 20 * this.shipScale, 600 - 20 * this.shipScale);
 
     if (this.secondShip)
-      this.secondShip.setPosition(this.player.x + 40, this.player.y);
+      this.secondShip.setPosition(this.player.x + 40 * this.shipScale, this.player.y);
     // Fire player projectiles using a cooldown
     if ((this.cursors.space.isDown || held("space")) && this.time.now >= this.nextPlayerFireTime) {
       this.firePlayerBullet();
@@ -1601,8 +1624,8 @@ function update(time, delta) {
             this.secondShip = enemy.capturedShip;
             this.secondShip.clearTint();
             this.dualShipMode = true;
-            this.player.x = Math.min(this.player.x, 735);
-            this.secondShip.setPosition(this.player.x + 40, this.player.y);
+            this.player.x = Math.min(this.player.x, 800 - 65 * this.shipScale);
+            this.secondShip.setPosition(this.player.x + 40 * this.shipScale, this.player.y);
           } else enemy.capturedShip.destroy();
           enemy.capturedShip = null;
         }
@@ -1690,7 +1713,7 @@ function update(time, delta) {
 
   this.enemies.forEach((enemy) => {
     if (enemy.visible && enemy.capturedShip)
-      enemy.capturedShip.setPosition(enemy.x, enemy.y + 40);
+      enemy.capturedShip.setPosition(enemy.x, enemy.y + 40 * this.shipScale);
   });
   const owner = this.captureOwner;
   if (

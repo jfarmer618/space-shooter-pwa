@@ -136,3 +136,15 @@ if (import.meta.env.PROD && 'serviceWorker' in navigator) {
     navigator.serviceWorker.ready.then(() => { $('offline').textContent = 'Offline ready'; });
   }).catch(() => { $('offline').textContent = 'Offline setup failed'; });
 }
+
+const spriteSize = $('sprite-size');
+try { spriteSize.value = localStorage.getItem('shooter-sprite-size') || 'auto'; } catch {}
+if (!spriteSize.value) spriteSize.value = 'auto';
+spriteSize.onchange = () => { try { localStorage.setItem('shooter-sprite-size', spriteSize.value); } catch {} };
+export function getSpriteScale() {
+  if (spriteSize.value !== 'auto') return Number(spriteSize.value) / 100;
+  // Screen dimensions in CSS pixels, independent of the settings panel height.
+  if (Math.min(window.innerWidth, window.innerHeight) < 600) return 1;
+  const touch = navigator.maxTouchPoints > 0;
+  return touch && window.innerHeight > window.innerWidth ? 1.15 : 1.3;
+}
