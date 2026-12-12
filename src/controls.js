@@ -15,15 +15,17 @@ for (const type of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'gest
 }
 
 let action = 'start';
+let gamePaused = false;
 $('action').onclick = () => commands.add(action);
 $('game').addEventListener('pointerdown', (event) => {
-  if (action !== 'start' && action !== 'restart') return;
+  if (action !== 'start' && action !== 'restart' && !gamePaused) return;
   if (!event.isPrimary || event.button !== 0) return;
   event.preventDefault();
   commands.add(action);
 }, { capture: true, passive: false });
 $('mute').onclick = () => commands.add('mute');
 export function syncControls(scene) {
+  gamePaused = scene.gamePaused && !scene.gameOver;
   action = scene.gameOver ? 'restart' : !scene.gameStarted ? 'start' : 'pause';
   const label = scene.gameOver ? 'Restart' : !scene.gameStarted ? 'Start' : scene.gamePaused ? 'Resume' : 'Pause';
   if ($('action').textContent !== label) $('action').textContent = label;

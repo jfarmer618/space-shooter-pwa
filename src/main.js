@@ -190,7 +190,7 @@ function create() {
   // Emit engine particles only when gameplay starts
   this.engineEmitter.emitting = this.gameStarted;
 
-  this.pauseText = this.add.text(400, 300, "PAUSED\n\nPress P or Resume", {
+  this.pauseText = this.add.text(400, 300, "PAUSED\n\nTap screen or press P", {
     fontSize: "32px",
     color: "#ffff00",
     align: "center",
@@ -1383,6 +1383,7 @@ function update(time, delta) {
   if (!this.gameStarted) {
     if ((consume("start") || Phaser.Input.Keyboard.JustDown(this.startKey))) {
       this.gameStarted = true;
+      syncControls(this);
       this.startText.setVisible(false);
 
       this.engineEmitter.emitting = true;
@@ -1395,6 +1396,7 @@ function update(time, delta) {
   if (!this.gameOver && (consume("pause") || Phaser.Input.Keyboard.JustDown(this.pauseKey))) {
     clearInput();
     this.gamePaused = !this.gamePaused;
+    syncControls(this);
     this.pauseText.setVisible(this.gamePaused);
 
     this.time.paused = this.gamePaused;
