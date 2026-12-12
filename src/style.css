@@ -1,137 +1,21 @@
-* {
-  box-sizing: border-box;
-}
-[hidden] {
-  display: none !important;
-}
-html,
-body {
-  margin: 0;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  background: #101828;
-  color: #fff;
-  font:
-    14px system-ui,
-    sans-serif;
-  overscroll-behavior: none;
-}
-#app {
-  height: 100vh;
-  height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right)
-    env(safe-area-inset-bottom) env(safe-area-inset-left);
-}
-header,
-#settings {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 5px;
-}
-button,
-select {
-  color: white;
-  background: #334155;
-  border: 1px solid #64748b;
-  border-radius: 8px;
-  padding: 8px 12px;
-  font: inherit;
-  touch-action: manipulation;
-}
-#game {
-  flex: 1;
-  min-height: 0;
-  min-width: 0;
-  position: relative;
-  overflow: hidden;
-}
-canvas {
-  display: block;
-}
-#controls {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 6px 16px;
-  gap: 12px;
+* { box-sizing: border-box; } [hidden] { display:none !important; }
+html,body { margin:0; width:100%; height:100%; overflow:hidden; background:#101828; color:#fff; font: 14px system-ui,sans-serif; overscroll-behavior:none; }
+#app { height:100vh; height:100dvh; display:flex; flex-direction:column; padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+header,#settings { display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:8px; padding:5px; }
+button,select { color:white; background:#334155; border:1px solid #64748b; border-radius:8px; padding:8px 12px; font:inherit; touch-action:manipulation; }
+#game { flex:1; min-height:0; min-width:0; position:relative; overflow:hidden; } canvas { display:block; }
+#controls { display:flex; justify-content:space-between; align-items:center; padding:6px 16px; gap:12px; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+#pad { width:clamp(96px,25vw,150px); aspect-ratio:1; display:grid; grid-template-columns:repeat(3,1fr); grid-template-rows:repeat(3,1fr); gap:3px; touch-action:none; }
+#pad span { display:grid; place-items:center; background:#334155; border:1px solid #64748b; border-radius:6px; font-size:22px; pointer-events:none; }
+#fire { width:clamp(78px,20vw,120px); aspect-ratio:1; border-radius:50%; background:#991b1b; border:2px solid #f87171; font-weight:bold; touch-action:none; }
+#fire:active { background:#dc2626; }
+@media (orientation:landscape) { #app { display:grid; grid-template-columns:1fr; grid-template-rows:auto auto minmax(0,1fr); } #game { grid-row:3; grid-column:1; } #controls { grid-row:3; grid-column:1; align-self:end; z-index:2; pointer-events:none; } #pad,#fire { pointer-events:auto; } #app:has(#controls:not([hidden])) #game { margin-inline:clamp(100px,19vw,170px); } #pad { width:clamp(90px,19vw,150px); max-width:24vh; } #fire { max-width:22vh; } }
+/* Prevent browser gestures on gameplay surfaces. */
+#game, #game canvas, #controls, #pad, #fire {
+  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
-#pad {
-  width: clamp(96px, 25vw, 150px);
-  aspect-ratio: 1;
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  grid-template-rows: repeat(3, 1fr);
-  gap: 3px;
-  touch-action: none;
-}
-#pad span {
-  display: grid;
-  place-items: center;
-  background: #334155;
-  border: 1px solid #64748b;
-  border-radius: 6px;
-  font-size: 22px;
-  pointer-events: none;
-}
-#fire {
-  width: clamp(78px, 20vw, 120px);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  background: #991b1b;
-  border: 2px solid #f87171;
-  font-weight: bold;
-  touch-action: none;
-}
-#fire:active {
-  background: #dc2626;
-}
-@media (orientation: landscape) {
-  #app {
-    display: grid;
-    grid-template-columns: 1fr;
-    grid-template-rows: auto auto minmax(0, 1fr);
-  }
-  #game {
-    grid-row: 3;
-    grid-column: 1;
-  }
-  #controls {
-    grid-row: 3;
-    grid-column: 1;
-    align-self: end;
-    z-index: 2;
-    pointer-events: none;
-  }
-  #pad,
-  #fire {
-    pointer-events: auto;
-  }
-  #app:has(#controls:not([hidden])) #game {
-    margin-inline: clamp(100px, 19vw, 170px);
-  }
-  #pad {
-    width: clamp(90px, 19vw, 150px);
-    max-width: 24vh;
-  }
-  #fire {
-    max-width: 22vh;
-  }
-}
-/* Prevent accidental zooming during gameplay */
-html,
-body,
-#app,
-#game,
-#controls,
-canvas {
-  touch-action: none;
-}
+/* Avoid Safari auto-zoom when opening the touch-mode selector. */
+button, select { font-size: 16px; }

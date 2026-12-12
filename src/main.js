@@ -190,7 +190,7 @@ function create() {
   // Emit engine particles only when gameplay starts
   this.engineEmitter.emitting = this.gameStarted;
 
-  this.pauseText = this.add.text(400, 300, "PAUSED\n\nPress P to Resume", {
+  this.pauseText = this.add.text(400, 300, "PAUSED\n\nPress P or Resume", {
     fontSize: "32px",
     color: "#ffff00",
     align: "center",
@@ -211,7 +211,7 @@ function create() {
       "SPACE - Fire",
       "M - Toggle Sound",
       "",
-      "ENTER or Start to Play",
+      "Tap screen or press ENTER",
     ],
     {
       fontSize: "26px",
@@ -265,7 +265,7 @@ function create() {
   this.gameOverText.setDepth(30);
   this.gameOverText.setVisible(false);
 
-  this.restartText = this.add.text(400, 360, "R or Restart to Play", {
+  this.restartText = this.add.text(400, 360, "Tap screen or press R", {
     fontSize: "24px",
     color: "#ffffff",
   });

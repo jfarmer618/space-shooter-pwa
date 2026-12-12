@@ -4,8 +4,24 @@ const commands = new Set();
 export const held = key => [...pointers.values()].some(keys => keys.includes(key));
 export const consume = key => commands.delete(key);
 export function clearInput() { pointers.clear(); commands.clear(); }
+
+// Block native Safari gestures on the play surface, not settings controls.
+const isPlaySurface = e => e.target instanceof Element &&
+  !!e.target.closest('#game, #pad, #fire');
+for (const type of ['touchstart', 'touchmove', 'touchend', 'gesturestart', 'gesturechange', 'gestureend']) {
+  document.addEventListener(type, e => {
+    if (isPlaySurface(e) && e.cancelable) e.preventDefault();
+  }, { capture: true, passive: false });
+}
+
 let action = 'start';
 $('action').onclick = () => commands.add(action);
+$('game').addEventListener('pointerdown', (event) => {
+  if (action !== 'start' && action !== 'restart') return;
+  if (!event.isPrimary || event.button !== 0) return;
+  event.preventDefault();
+  commands.add(action);
+}, { capture: true, passive: false });
 $('mute').onclick = () => commands.add('mute');
 export function syncControls(scene) {
   action = scene.gameOver ? 'restart' : !scene.gameStarted ? 'start' : 'pause';
